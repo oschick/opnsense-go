@@ -11,7 +11,6 @@ import (
 	"io"
 	"log"
 	"net/http"
-	"net/http/httputil"
 	"strings"
 	"time"
 
@@ -124,12 +123,9 @@ func (c *Client) doRequest(ctx context.Context, method, endpoint string, body an
 		req.Header.Add("Content-Type", "application/json")
 	}
 
-	// Log request
-	reqCopy := req.Clone(req.Context())
-	reqCopy.Header.Set("Authorization", "****************")
-
-	dReq, _ := httputil.DumpRequest(reqCopy, true)
-	logger.Println(fmt.Sprintf("\n%s\n", string(dReq)))
+	// Log the request line only: bodies carry credentials and headers carry
+	// the Authorization secret.
+	logger.Printf("%s %s", method, req.URL.Path)
 
 	// Do request
 	res, err := c.client.Do(req)
@@ -138,9 +134,8 @@ func (c *Client) doRequest(ctx context.Context, method, endpoint string, body an
 	}
 	defer res.Body.Close()
 
-	// Log response
-	dRes, _ := httputil.DumpResponse(res, true)
-	logger.Println(ctx, fmt.Sprintf("\n%s\n", string(dRes)))
+	// Log the status only, never the body.
+	logger.Printf("%s %s -> %d", method, req.URL.Path, res.StatusCode)
 
 	// Check for 200
 	if res.StatusCode != http.StatusOK {

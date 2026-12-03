@@ -22,6 +22,7 @@ import (
 	"github.com/browningluke/opnsense-go/pkg/routing"
 	"github.com/browningluke/opnsense-go/pkg/syslog"
 	"github.com/browningluke/opnsense-go/pkg/trust"
+	"github.com/browningluke/opnsense-go/pkg/tunables"
 	"github.com/browningluke/opnsense-go/pkg/unbound"
 	"github.com/browningluke/opnsense-go/pkg/wireguard"
 )
@@ -46,6 +47,7 @@ type Client interface {
 	Routing() *routing.Controller
 	Syslog() *syslog.Controller
 	Trust() *trust.Controller
+	Tunables() *tunables.Controller
 	Unbound() *unbound.Controller
 	Wireguard() *wireguard.Controller
 }
@@ -129,6 +131,10 @@ func (c *client) Syslog() *syslog.Controller {
 
 func (c *client) Trust() *trust.Controller {
 	return &trust.Controller{Api: c.a}
+}
+
+func (c *client) Tunables() *tunables.Controller {
+	return &tunables.Controller{Api: c.a}
 }
 
 func (c *client) Unbound() *unbound.Controller {

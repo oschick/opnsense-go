@@ -1,0 +1,22 @@
+name: tunables
+reconfigureEndpoint: "/core/tunables/reconfigure" # Controller-wide reconfigure endpoint (can be overwritten)
+resources:
+  - name: Tunable
+    filename: tunable
+    monad: sysctl
+    endpoints:
+      # setItem/<key> with a key that is not a stored UUID creates a new item, so callers must pass the UUID.
+      add: "/core/tunables/addItem"
+      get: "/core/tunables/getItem"
+      update: "/core/tunables/setItem"
+      delete: "/core/tunables/delItem"
+    attrs:
+      - name: Tunable
+        type: string
+        key: tunable
+      - name: Value
+        type: string
+        key: value
+      - name: Description
+        type: string
+        key: descr

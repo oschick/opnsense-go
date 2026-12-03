@@ -1,0 +1,91 @@
+---
+name: routing
+reconfigureEndpoint: "/routing/settings/reconfigure" # Controller-wide reconfigure endpoint (can be overwritten)
+resources:
+  - name: Gateway
+    filename: gateway
+    monad: gateway_item
+    endpoints:
+      # getGateway/<uuid> reads the stored item. A non-UUID is treated as a gateway name and returns
+      # a synthesized node, so callers must pass the UUID.
+      add: "/routing/settings/addGateway"
+      get: "/routing/settings/getGateway"
+      update: "/routing/settings/setGateway"
+      delete: "/routing/settings/delGateway"
+    attrs:
+      # The current_* fields of the model are virtual and not mapped.
+      - name: Disabled
+        type: string
+        key: disabled
+      - name: Name
+        type: string
+        key: name
+      - name: Description
+        type: string
+        key: descr
+      - name: Interface
+        type: SelectedMap
+        key: interface
+      - name: IPProtocol
+        type: SelectedMap
+        key: ipprotocol
+      - name: Gateway
+        type: string
+        key: gateway
+      - name: DefaultGW
+        type: string
+        key: defaultgw
+      - name: FarGW
+        type: string
+        key: fargw
+      - name: MonitorDisable
+        type: string
+        key: monitor_disable
+      - name: MonitorNoRoute
+        type: string
+        key: monitor_noroute
+      - name: MonitorKillStates
+        type: string
+        key: monitor_killstates
+      - name: MonitorKillStatesPriority
+        type: string
+        key: monitor_killstates_priority
+      - name: Monitor
+        type: string
+        key: monitor
+      - name: ForceDown
+        type: string
+        key: force_down
+      - name: NoSync
+        type: string
+        key: nosync
+      - name: Priority
+        type: string
+        key: priority
+      - name: Weight
+        type: string
+        key: weight
+      - name: LatencyLow
+        type: string
+        key: latencylow
+      - name: LatencyHigh
+        type: string
+        key: latencyhigh
+      - name: LossLow
+        type: string
+        key: losslow
+      - name: LossHigh
+        type: string
+        key: losshigh
+      - name: Interval
+        type: string
+        key: interval
+      - name: TimePeriod
+        type: string
+        key: time_period
+      - name: LossInterval
+        type: string
+        key: loss_interval
+      - name: DataLength
+        type: string
+        key: data_length

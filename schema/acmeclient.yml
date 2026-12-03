@@ -1,0 +1,144 @@
+name: acmeclient
+reconfigureEndpoint: "/acmeclient/service/reconfigure" # Reloads the templates and restarts the HTTP-01 server; never issues
+# Each resource maps a subset of the os-acme-client model (security/acme-client, AcmeClient.xml, stable/26.7). Core's
+# setNodes writes only posted keys, so unmapped fields keep their live value, and the hidden and secret fields stay
+# unmapped on purpose: account key (the ACME account private key), statusCode and statusLastUpdate; certificate
+# certRefId, lastUpdate, statusCode and statusLastUpdate. Saving never issues; only sign, automation, register and
+# signallcerts run acme.sh, and none of them is mapped.
+resources:
+  - name: Account
+    filename: account
+    monad: account
+    endpoints:
+      add: "/acmeclient/accounts/add"
+      get: "/acmeclient/accounts/get"
+      update: "/acmeclient/accounts/update"
+      delete: "/acmeclient/accounts/del"
+    attrs:
+      - name: Enabled
+        type: string
+        key: enabled
+      - name: Name
+        type: string
+        key: name
+      - name: Description
+        type: string
+        key: description
+      - name: Email
+        type: string
+        key: email
+      - name: CA
+        type: SelectedMap
+        key: ca
+      - name: CustomCA
+        type: string
+        key: custom_ca
+      - name: EabKid
+        type: string
+        key: eab_kid
+      - name: EabHmac
+        type: string
+        key: eab_hmac
+
+  - name: Validation
+    filename: validation
+    monad: validation
+    endpoints:
+      add: "/acmeclient/validations/add"
+      get: "/acmeclient/validations/get"
+      update: "/acmeclient/validations/update"
+      delete: "/acmeclient/validations/del"
+    attrs:
+      # The validation model carries about 1,100 lines of DNS-provider fields. Only the HTTP-01 flow through the
+      # OPNsense web service is mapped.
+      - name: Enabled
+        type: string
+        key: enabled
+      - name: Name
+        type: string
+        key: name
+      - name: Description
+        type: string
+        key: description
+      - name: Method
+        type: SelectedMap
+        key: method
+      - name: HTTPService
+        type: SelectedMap
+        key: http_service
+      - name: HTTPOpnAutodiscovery
+        type: string
+        key: http_opn_autodiscovery
+      - name: HTTPOpnInterface
+        type: SelectedMap
+        key: http_opn_interface
+      - name: HTTPOpnIPAddresses
+        type: SelectedMapList
+        key: http_opn_ipaddresses
+
+  - name: Action
+    filename: action
+    monad: action
+    endpoints:
+      add: "/acmeclient/actions/add"
+      get: "/acmeclient/actions/get"
+      update: "/acmeclient/actions/update"
+      delete: "/acmeclient/actions/del"
+    attrs:
+      # The per-type fields (sftp_*, remote_ssh_*, and so on) are unmapped; types without extra fields, such as
+      # configd_restart_gui, need none.
+      - name: Enabled
+        type: string
+        key: enabled
+      - name: Name
+        type: string
+        key: name
+      - name: Description
+        type: string
+        key: description
+      - name: Type
+        type: SelectedMap
+        key: type
+
+  - name: Certificate
+    filename: certificate
+    monad: certificate
+    endpoints:
+      # del runs configd "acmeclient remove-cert <uuid>" first, which wipes the acme.sh state of the certificate.
+      add: "/acmeclient/certificates/add"
+      get: "/acmeclient/certificates/get"
+      update: "/acmeclient/certificates/update"
+      delete: "/acmeclient/certificates/del"
+    attrs:
+      - name: Enabled
+        type: string
+        key: enabled
+      - name: Name
+        type: string
+        key: name
+      - name: Description
+        type: string
+        key: description
+      # Lowercased by core (ChangeCase lower).
+      - name: AltNames
+        type: SelectedMapList
+        key: altNames
+      - name: Account
+        type: SelectedMap
+        key: account
+      - name: ValidationMethod
+        type: SelectedMap
+        key: validationMethod
+      # Sorted by core (Sorted=Y), but SelectedMapList sends and reads the UUIDs in alphabetical order.
+      - name: RestartActions
+        type: SelectedMapList
+        key: restartActions
+      - name: KeyLength
+        type: SelectedMap
+        key: keyLength
+      - name: AutoRenewal
+        type: string
+        key: autoRenewal
+      - name: RenewInterval
+        type: string
+        key: renewInterval

@@ -1,0 +1,115 @@
+name: trafficshaper
+reconfigureEndpoint: "/trafficshaper/service/reconfigure" # Reloads dnctl and ipfw; with only disabled objects it is a no-op for live traffic
+# Maps the pipe and queue items of core's traffic shaper (TrafficShaper.xml, SettingsController.php, stable/26.7).
+# number is assigned by the server on add (newPipeNumber); origin is set to TrafficShaper by the server and stays unmapped.
+# Shaper rules are not mapped.
+resources:
+  - name: Pipe
+    filename: pipe
+    monad: pipe
+    endpoints:
+      add: "/trafficshaper/settings/addPipe"
+      get: "/trafficshaper/settings/getPipe"
+      update: "/trafficshaper/settings/setPipe"
+      delete: "/trafficshaper/settings/delPipe"
+    attrs:
+      - name: Number
+        type: string
+        key: number
+      - name: Enabled
+        type: string
+        key: enabled
+      - name: Bandwidth
+        type: string
+        key: bandwidth
+      - name: BandwidthMetric
+        type: SelectedMap
+        key: bandwidthMetric
+      - name: Queue
+        type: string
+        key: queue
+      - name: Mask
+        type: SelectedMap
+        key: mask
+      - name: Buckets
+        type: string
+        key: buckets
+      - name: Scheduler
+        type: SelectedMap
+        key: scheduler
+      - name: CodelEnable
+        type: string
+        key: codel_enable
+      - name: CodelTarget
+        type: string
+        key: codel_target
+      - name: CodelInterval
+        type: string
+        key: codel_interval
+      - name: CodelEcnEnable
+        type: string
+        key: codel_ecn_enable
+      - name: PieEnable
+        type: string
+        key: pie_enable
+      - name: FqcodelQuantum
+        type: string
+        key: fqcodel_quantum
+      - name: FqcodelLimit
+        type: string
+        key: fqcodel_limit
+      - name: FqcodelFlows
+        type: string
+        key: fqcodel_flows
+      - name: Delay
+        type: string
+        key: delay
+      - name: Description
+        type: string
+        key: description
+
+  - name: Queue
+    filename: queue
+    monad: queue
+    endpoints:
+      add: "/trafficshaper/settings/addQueue"
+      get: "/trafficshaper/settings/getQueue"
+      update: "/trafficshaper/settings/setQueue"
+      delete: "/trafficshaper/settings/delQueue"
+    attrs:
+      - name: Number
+        type: string
+        key: number
+      - name: Enabled
+        type: string
+        key: enabled
+      - name: Pipe
+        type: SelectedMap
+        key: pipe
+      - name: Weight
+        type: string
+        key: weight
+      - name: Mask
+        type: SelectedMap
+        key: mask
+      - name: Buckets
+        type: string
+        key: buckets
+      - name: CodelEnable
+        type: string
+        key: codel_enable
+      - name: CodelTarget
+        type: string
+        key: codel_target
+      - name: CodelInterval
+        type: string
+        key: codel_interval
+      - name: CodelEcnEnable
+        type: string
+        key: codel_ecn_enable
+      - name: PieEnable
+        type: string
+        key: pie_enable
+      - name: Description
+        type: string
+        key: description

@@ -16,7 +16,8 @@ type OSPF6GetResult struct {
 }
 
 type OSPF6SetResult struct {
-	Result string `json:"result"`
+	Result      string                 `json:"result"`
+	Validations map[string]interface{} `json:"validations"`
 }
 
 type QuaggaOSPF6 struct {

@@ -25,7 +25,8 @@ type RIPGetResult struct {
 }
 
 type RIPSetResult struct {
-	Result string `json:"result"`
+	Result      string                 `json:"result"`
+	Validations map[string]interface{} `json:"validations"`
 }
 
 // RIPGet executes the Get RPC call of the RIP controller

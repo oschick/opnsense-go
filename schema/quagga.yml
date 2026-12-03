@@ -781,6 +781,9 @@ rpc:
         - name: Result
           type: string
           key: result
+        - name: Validations
+          type: map[string]interface{}
+          key: validations
     rpc_calls:
       - name: Get
         method: GET
@@ -812,6 +815,9 @@ rpc:
         - name: Result
           type: string
           key: result
+        - name: Validations
+          type: map[string]interface{}
+          key: validations
     rpc_calls:
       - name: Get
         method: GET
@@ -876,6 +882,9 @@ rpc:
         - name: Result
           type: string
           key: result
+        - name: Validations
+          type: map[string]interface{}
+          key: validations
     rpc_calls:
       - name: Get
         method: GET
@@ -931,6 +940,9 @@ rpc:
         - name: Result
           type: string
           key: result
+        - name: Validations
+          type: map[string]interface{}
+          key: validations
     rpc_calls:
       - name: Get
         method: GET
@@ -977,6 +989,9 @@ rpc:
         - name: Result
           type: string
           key: result
+        - name: Validations
+          type: map[string]interface{}
+          key: validations
     rpc_calls:
       - name: Get
         method: GET
@@ -1023,6 +1038,9 @@ rpc:
         - name: Result
           type: string
           key: result
+        - name: Validations
+          type: map[string]interface{}
+          key: validations
     rpc_calls:
       - name: Get
         method: GET
@@ -1054,6 +1072,9 @@ rpc:
         - name: Result
           type: string
           key: result
+        - name: Validations
+          type: map[string]interface{}
+          key: validations
     rpc_calls:
       - name: Get
         method: GET

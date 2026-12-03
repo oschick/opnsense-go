@@ -20,7 +20,8 @@ type StaticGetResult struct {
 }
 
 type StaticSetResult struct {
-	Result string `json:"result"`
+	Result      string                 `json:"result"`
+	Validations map[string]interface{} `json:"validations"`
 }
 
 // StaticGet executes the Get RPC call of the Static controller

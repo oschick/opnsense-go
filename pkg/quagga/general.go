@@ -16,7 +16,8 @@ type GeneralGetResult struct {
 }
 
 type GeneralSetResult struct {
-	Result string `json:"result"`
+	Result      string                 `json:"result"`
+	Validations map[string]interface{} `json:"validations"`
 }
 
 type QuaggaGeneral struct {

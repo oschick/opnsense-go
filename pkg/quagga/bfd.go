@@ -16,7 +16,8 @@ type BFDGetResult struct {
 }
 
 type BFDSetResult struct {
-	Result string `json:"result"`
+	Result      string                 `json:"result"`
+	Validations map[string]interface{} `json:"validations"`
 }
 
 type QuaggaBFD struct {

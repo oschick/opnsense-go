@@ -16,7 +16,8 @@ type BGPGetResult struct {
 }
 
 type BGPSetResult struct {
-	Result string `json:"result"`
+	Result      string                 `json:"result"`
+	Validations map[string]interface{} `json:"validations"`
 }
 
 type QuaggaBGP struct {

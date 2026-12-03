@@ -1,0 +1,21 @@
+name: tailscale
+reconfigureEndpoint: "/tailscale/service/reconfigure" # Restarts tailscaled (reconfigureForceRestart), so the tailnet drops for a few seconds
+# Maps the subnets of os-tailscale (security/tailscale, Settings.xml, stable/26.7): subnets.subnet4 is an ArrayField with a
+# strict NetworkField `subnet` (IPv4 or IPv6, zero host bits, also `any`) and a DescriptionField. The settings singleton and
+# the authentication model go through the generic settings controller; preAuthKey is never mapped.
+resources:
+  - name: Subnet
+    filename: subnet
+    monad: subnet4
+    endpoints:
+      add: "/tailscale/settings/addSubnet"
+      get: "/tailscale/settings/getSubnet"
+      update: "/tailscale/settings/setSubnet"
+      delete: "/tailscale/settings/delSubnet"
+    attrs:
+      - name: Subnet
+        type: string
+        key: subnet
+      - name: Description
+        type: string
+        key: description

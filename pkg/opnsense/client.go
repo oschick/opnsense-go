@@ -22,6 +22,7 @@ import (
 	"github.com/browningluke/opnsense-go/pkg/routes"
 	"github.com/browningluke/opnsense-go/pkg/routing"
 	"github.com/browningluke/opnsense-go/pkg/syslog"
+	"github.com/browningluke/opnsense-go/pkg/tailscale"
 	"github.com/browningluke/opnsense-go/pkg/trust"
 	"github.com/browningluke/opnsense-go/pkg/tunables"
 	"github.com/browningluke/opnsense-go/pkg/unbound"
@@ -48,6 +49,7 @@ type Client interface {
 	Routes() *routes.Controller
 	Routing() *routing.Controller
 	Syslog() *syslog.Controller
+	Tailscale() *tailscale.Controller
 	Trust() *trust.Controller
 	Tunables() *tunables.Controller
 	Unbound() *unbound.Controller
@@ -133,6 +135,10 @@ func (c *client) Routing() *routing.Controller {
 
 func (c *client) Syslog() *syslog.Controller {
 	return &syslog.Controller{Api: c.a}
+}
+
+func (c *client) Tailscale() *tailscale.Controller {
+	return &tailscale.Controller{Api: c.a}
 }
 
 func (c *client) Trust() *trust.Controller {

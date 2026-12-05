@@ -10,6 +10,24 @@ import (
 	"github.com/browningluke/opnsense-go/pkg/errs"
 )
 
+// applyOnly checks that the write queued no key but key, then applies it.
+func applyOnly(t *testing.T, ctx context.Context, c Controller, key string) {
+	t.Helper()
+	search, err := c.AssignmentSearch(ctx)
+	if err != nil {
+		t.Fatalf("AssignmentSearch: %v", err)
+	}
+	for _, row := range search.Rows {
+		if row.PendingAction != "" && row.Identifier != key {
+			t.Fatalf("the write also queued %q (%s); not applying", row.Identifier, row.PendingAction)
+		}
+	}
+	res, err := c.AssignmentReconfigure(ctx)
+	if err != nil || res.Status != "ok" {
+		t.Fatalf("AssignmentReconfigure: %v %+v", err, res)
+	}
+}
+
 // TestAssignment assigns a VLAN on the LAN parent (vtnet1) to a new interface,
 // changes it, and removes both. It never touches the WAN assignment.
 func TestAssignment(t *testing.T) {
@@ -51,12 +69,14 @@ func TestAssignment(t *testing.T) {
 		t.Fatalf("AddAssignment: %v", err)
 	}
 	t.Logf("assigned as %q", key)
+	applyOnly(t, ctx, controller, key)
 	deleted := false
 	t.Cleanup(func() {
 		if !deleted {
 			if err := controller.DeleteAssignment(ctx, key); err != nil {
 				t.Errorf("DeleteAssignment: %v", err)
 			}
+			applyOnly(t, ctx, controller, key)
 		}
 	})
 
@@ -75,6 +95,7 @@ func TestAssignment(t *testing.T) {
 	if err := controller.UpdateAssignment(ctx, key, sent); err != nil {
 		t.Fatalf("UpdateAssignment: %v", err)
 	}
+	applyOnly(t, ctx, controller, key)
 	got, err = controller.GetAssignment(ctx, key)
 	if err != nil {
 		t.Fatalf("GetAssignment: %v", err)
@@ -83,9 +104,9 @@ func TestAssignment(t *testing.T) {
 		t.Fatalf("round trip after update:\n got %+v\nsent %+v", *got, *sent)
 	}
 
-	pending, err := controller.AssignmentPendingGet(ctx)
+	pending, err := controller.AssignmentPending(ctx)
 	if err != nil {
-		t.Fatalf("AssignmentPendingGet: %v", err)
+		t.Fatalf("AssignmentPending: %v", err)
 	}
 	if pending.Status != "ok" {
 		t.Errorf("pending status after reconfigure = %q, want ok", pending.Status)
@@ -95,6 +116,7 @@ func TestAssignment(t *testing.T) {
 		t.Fatalf("DeleteAssignment: %v", err)
 	}
 	deleted = true
+	applyOnly(t, ctx, controller, key)
 	var notFound *errs.NotFoundError
 	if _, err := controller.GetAssignment(ctx, key); !errors.As(err, &notFound) {
 		t.Fatalf("GetAssignment after delete: want not found, got %v", err)

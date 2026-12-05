@@ -13,7 +13,7 @@ var AssignmentOpts = api.ReqOpts{
 	GetEndpoint:         "/interfaces/assignment/getItem",
 	UpdateEndpoint:      "/interfaces/assignment/setItem",
 	DeleteEndpoint:      "/interfaces/assignment/delItem",
-	ReconfigureEndpoint: "/interfaces/assignment/reconfigure",
+	ReconfigureEndpoint: "",
 	Monad:               "interface",
 }
 
@@ -32,6 +32,7 @@ type Assignment struct {
 	IPv6Gateway    api.SelectedMap `json:"gatewayv6"`
 	TrackInterface api.SelectedMap `json:"track6-interface"`
 	TrackPrefixID  string          `json:"track6-prefix-id"`
+	PendingAction  string          `json:"pending_action,omitempty"`
 }
 
 // CRUD operations

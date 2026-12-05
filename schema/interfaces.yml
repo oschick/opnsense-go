@@ -94,15 +94,15 @@ resources:
     monad: interface
     endpoints:
       # The item ID is the interface key (wan, lan, optN), not a UUID; add returns the new key.
-      # A write is queued in a pending file; the reconfigure applies every pending change, resets
-      # and reconfigures only the queued interfaces, restarts the DHCP services and reloads the filter.
-      # A delete is refused while lock is set, and its reconfigure deletes the firewall and NAT rules
-      # that use the interface.
+      # A write only queues the change. There is deliberately no reconfigure here: saving compares
+      # every assignment with config.xml and may queue other interfaces too, and the reconfigure
+      # (AssignmentReconfigure) applies everything queued, so callers inspect the queue
+      # (AssignmentSearch) before applying. A delete is refused while lock is set, and applying it
+      # deletes the firewall and NAT rules that use the interface.
       add: "/interfaces/assignment/addItem"
       get: "/interfaces/assignment/getItem"
       update: "/interfaces/assignment/setItem"
       delete: "/interfaces/assignment/delItem"
-      reconfigure: "/interfaces/assignment/reconfigure"
     attrs:
       # Mapped subset of the NetworkInterface model; setItem leaves unposted fields unchanged.
       - name: Description
@@ -141,21 +141,51 @@ resources:
       - name: TrackPrefixID
         type: string
         key: track6-prefix-id
+      # Read-only: "update", "relink" or "" while nothing is queued. Never posted.
+      - name: PendingAction
+        type: string
+        key: pending_action
+        omitEmpty: true
 
 rpc:
-  - name: "AssignmentPending"
-    filename: assignment_pending
+  - name: "Assignment"
+    filename: assignment_rpc
     customTypes:
-      AssignmentPendingResponse:
+      AssignmentStatusResponse:
         - name: Status
           type: string
           key: status
+      AssignmentSearchResponse:
+        - name: Rows
+          type: '[]AssignmentSearchRow'
+          key: rows
+      AssignmentSearchRow:
+        # Interfaces queued for deletion are not listed.
+        - name: Identifier
+          type: string
+          key: identifier
+        - name: Device
+          type: string
+          key: if
+        - name: PendingAction
+          type: string
+          key: pending_action
     rpc_calls:
       # "pending" while any assignment change waits for a reconfigure, "ok" otherwise.
-      - name: "Get"
+      - name: "Pending"
         method: "GET"
         endpoint: "/interfaces/assignment/pending"
-        result_type: "AssignmentPendingResponse"
+        result_type: "AssignmentStatusResponse"
+      - name: "Search"
+        method: "GET"
+        endpoint: "/interfaces/assignment/searchItem"
+        result_type: "AssignmentSearchResponse"
+      # Applies every queued change: resets and reconfigures the queued interfaces, restarts
+      # gateway monitoring, the DHCP services and dnsmasq, and reloads the filter. "ok" or "failed".
+      - name: "Reconfigure"
+        method: "POST"
+        endpoint: "/interfaces/assignment/reconfigure"
+        result_type: "AssignmentStatusResponse"
   - name: "Overview"
     filename: overview
     customTypes:

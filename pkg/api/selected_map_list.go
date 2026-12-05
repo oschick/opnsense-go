@@ -1,6 +1,7 @@
 package api
 
 import (
+	"bytes"
 	"encoding/json"
 	"sort"
 	"strconv"
@@ -96,17 +97,17 @@ func unmarshalJSON(data []byte) ([]string, error) {
 	if err != nil {
 		// PHP encodes an option map whose keys are exactly 0..n-1 as a JSON
 		// list, and an empty one as []. The list index is the option key.
-		var list []selectedOption
-		if listErr := json.Unmarshal(data, &list); listErr != nil {
-			// Any other list is read as empty, as before.
-			var other []any
-			if json.Unmarshal(data, &other) == nil {
-				return []string{}, nil
-			}
+		var raw []json.RawMessage
+		if json.Unmarshal(data, &raw) != nil {
 			return nil, err
 		}
-		if len(list) == 0 {
+		if len(raw) == 0 || bytes.TrimSpace(raw[0])[0] != '{' {
+			// [] or a list that is not of option objects: read as empty, as before.
 			return []string{}, nil
+		}
+		var list []selectedOption
+		if err := json.Unmarshal(data, &list); err != nil {
+			return nil, err
 		}
 		dataMap = make(map[string]selectedOption, len(list))
 		for i, v := range list {

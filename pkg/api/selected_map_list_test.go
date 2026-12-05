@@ -44,6 +44,17 @@ func TestSelectedMapList_UnmarshalJSON(t *testing.T) {
 			wantErr:  false,
 		},
 		{
+			name:    "malformed list of option objects",
+			input:   `[{"value": 5, "selected": 1}]`,
+			wantErr: true,
+		},
+		{
+			name:     "list of plain strings reads as empty",
+			input:    `["a", "b"]`,
+			expected: SelectedMapList{},
+			wantErr:  false,
+		},
+		{
 			name: "all selected false",
 			input: `{
 				"K1": {"selected": false, "value": "value1"},

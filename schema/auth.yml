@@ -199,6 +199,33 @@ rpc:
           type: "[]UserSearchRow"
           key: rows
 
+  # Lists every group; lockout guards resolve system groups and gids from it.
+  - name: Group
+    filename: group_search
+    rpc_calls:
+      - name: Search
+        endpoint: /auth/group/search
+        method: GET
+        result_type: GroupSearchResult
+    customTypes:
+      GroupSearchRow:
+        - name: Id
+          type: string
+          key: uuid
+        - name: GroupId
+          type: string
+          key: gid
+        - name: Name
+          type: string
+          key: name
+        - name: Scope
+          type: string
+          key: scope
+      GroupSearchResult:
+        - name: Rows
+          type: "[]GroupSearchRow"
+          key: rows
+
   - name: User
     filename: user_otp
     rpc_calls:

@@ -22,7 +22,7 @@ var OSPF6InterfaceOpts = api.ReqOpts{
 type OSPF6Interface struct {
 	Enabled            string          `json:"enabled"`
 	InterfaceName      api.SelectedMap `json:"interfacename"`
-	Area               string          `json:"area"`
+	Area               api.SelectedMap `json:"area"`
 	Passive            string          `json:"passive"`
 	Cost               string          `json:"cost"`
 	CostDemoted        string          `json:"cost_demoted"`

@@ -22,7 +22,7 @@ var OSPFNetworkOpts = api.ReqOpts{
 type OSPFNetwork struct {
 	Enabled             string          `json:"enabled"`
 	IPAddr              string          `json:"ipaddr"`
-	Area                string          `json:"area"`
+	Area                api.SelectedMap `json:"area"`
 	NetMask             string          `json:"netmask"`
 	AreaRange           string          `json:"arearange"`
 	LinkedPrefixListIn  api.SelectedMap `json:"linkedPrefixlistIn"`

@@ -621,10 +621,17 @@ func TestOSPFNetwork(t *testing.T) {
 	c := newController(t)
 	ctx := context.Background()
 
+	// The network references an area item by UUID.
+	areaID, err := c.AddOSPFArea(ctx, &OSPFArea{Enabled: "1", AreaID: "0.0.0.2", Type: api.SelectedMap("")})
+	if err != nil {
+		t.Fatalf("AddOSPFArea failed: %v", err)
+	}
+	t.Cleanup(func() { _ = c.DeleteOSPFArea(ctx, areaID) })
+
 	net := &OSPFNetwork{
 		Enabled: "1",
 		IPAddr:  "10.0.0.0",
-		Area:    "0.0.0.0",
+		Area:    api.SelectedMap(areaID),
 		NetMask: "24",
 	}
 

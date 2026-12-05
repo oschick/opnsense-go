@@ -23,7 +23,7 @@ type OSPF6Network struct {
 	Enabled             string          `json:"enabled"`
 	IPAddr              string          `json:"ipaddr"`
 	NetMask             string          `json:"netmask"`
-	Area                string          `json:"area"`
+	Area                api.SelectedMap `json:"area"`
 	AreaRange           string          `json:"arearange"`
 	LinkedPrefixListIn  api.SelectedMap `json:"linkedPrefixlistIn"`
 	LinkedPrefixListOut api.SelectedMap `json:"linkedPrefixlistOut"`

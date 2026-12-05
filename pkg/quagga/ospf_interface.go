@@ -25,7 +25,7 @@ type OSPFInterface struct {
 	AuthType           api.SelectedMap `json:"authtype"`
 	AuthKey            string          `json:"authkey"`
 	AuthKeyID          string          `json:"authkey_id"`
-	Area               string          `json:"area"`
+	Area               api.SelectedMap `json:"area"`
 	Cost               string          `json:"cost"`
 	CostDemoted        string          `json:"cost_demoted"`
 	CARPDependOn       api.SelectedMap `json:"carp_depend_on"`

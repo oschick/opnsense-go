@@ -391,7 +391,7 @@ resources:
         type: string
         key: authkey_id
       - name: Area
-        type: string
+        type: SelectedMap
         key: area
       - name: Cost
         type: string
@@ -468,7 +468,7 @@ resources:
         type: string
         key: ipaddr
       - name: Area
-        type: string
+        type: SelectedMap
         key: area
       - name: NetMask
         type: string
@@ -576,7 +576,7 @@ resources:
         type: SelectedMap
         key: interfacename
       - name: Area
-        type: string
+        type: SelectedMap
         key: area
       - name: Passive
         type: string
@@ -631,7 +631,7 @@ resources:
         type: string
         key: netmask
       - name: Area
-        type: string
+        type: SelectedMap
         key: area
       - name: AreaRange
         type: string

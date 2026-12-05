@@ -29,13 +29,12 @@ func TestUser(t *testing.T) {
 	ctx := context.Background()
 
 	user := &User{
-		Name:              "test",
-		Disabled:          "0",
-		Password:          "test123",
-		ScrambledPassword: "0",
-		Comment:           "Test comment",
-		Email:             "test@test.nl",
-		Fullname:          "Test description full name",
+		Name:     "test",
+		Disabled: "0",
+		Password: "test123",
+		Comment:  "Test comment",
+		Email:    "test@test.nl",
+		Fullname: "Test description full name",
 	}
 
 	key, err := controller.AddUser(ctx, user)
@@ -53,14 +52,29 @@ func TestUser(t *testing.T) {
 		t.Fatalf("Retrieved user name does not match: got %s, want %s", respUser.Name, user.Name)
 	}
 
-	user.Name = "test-username"
-	user.Disabled = "1"
-	user.Shell = api.SelectedMap("/bin/csh")
-	user.Privilege = api.SelectedMapList([]string{"page-diagnostics-authentication"})
-	user.GroupMemberships = api.SelectedMapList([]string{"1999"})
-	user.OtpSeed = "Z2A3Y4EERVKCG24W6Q3VQUUKTK7HZFVM"
-	user.AuthorizedKeys = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINYqRfv6UauTujjdiwZAUALv38Z0OXII20h9q6KdvbyZ mike@mike-desktop-pc"
+	if respUser.Password != "" {
+		t.Fatalf("password must read back empty")
+	}
 
+	rows, err := controller.UserSearch(ctx)
+	if err != nil {
+		t.Fatalf("Failed to search users: %v", err)
+	}
+	found := false
+	for _, row := range rows.Rows {
+		if row.Id == key {
+			found = row.Name == user.Name && row.Scope == "user" && row.UserId != ""
+		}
+	}
+	if !found {
+		t.Fatalf("search did not return the user with its uid and scope")
+	}
+
+	// An empty password keeps the stored one; an empty list leaves every group.
+	user.Disabled = "1"
+	user.Password = ""
+	user.Comment = "Updated comment"
+	user.GroupMemberships = &api.SelectedMapList{}
 	err = controller.UpdateUser(ctx, key, user)
 	if err != nil {
 		t.Fatalf("Failed to update user: %v", err)

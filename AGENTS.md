@@ -103,6 +103,9 @@ When an OPNsense release renames a model field (e.g. 26.1.10 replaced the route 
 
 OPNsense ignores unknown model fields, so a consumer that sets both fields on writes works on either side of the rename, and on reads exactly one field is populated — the consumer uses the new field and falls back to the old one when it is empty. No version detection needed. `pkg/routes` `Route.Enabled`/`Route.Disabled` is the reference example.
 
+### Allowlisted write structs (`pkg/auth`)
+`auth.Group` and `auth.User` carry only the keys that are safe to post; core's `setNodes()` keeps every key that is not posted. Server-owned keys (`uid`, `gid`, `scope`, group `member`) are read through the read-only `GroupIdentity` resource and the `UserSearch` RPC, never through the write structs. Add a key only after checking what an empty post of it does in core. A list that must distinguish "leave alone" from "empty" uses a pointer type with `omitEmpty` (`type: "*api.SelectedMapList"`): nil is not posted, an empty list is posted as `""`.
+
 ## Keeping AGENTS.md Up-to-Date
 
 Update this file whenever you make changes that affect how someone would work in this repo:

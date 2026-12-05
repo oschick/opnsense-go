@@ -20,13 +20,10 @@ var GroupOpts = api.ReqOpts{
 // Data structs
 
 type Group struct {
-	GroupId        string              `json:"gid"`
 	Name           string              `json:"name"`
-	Scope          string              `json:"scope,omitempty"`
 	Description    string              `json:"description"`
 	Privilege      api.SelectedMapList `json:"priv"`
-	Member         api.SelectedMap     `json:"member"`
-	SourceNetworks api.SelectedMap     `json:"source_networks"`
+	SourceNetworks api.SelectedMapList `json:"source_networks"`
 }
 
 // CRUD operations

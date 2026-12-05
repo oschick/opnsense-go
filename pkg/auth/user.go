@@ -20,26 +20,14 @@ var UserOpts = api.ReqOpts{
 // Data structs
 
 type User struct {
-	UserId            string              `json:"uid"`
-	Name              string              `json:"name"`
-	Disabled          string              `json:"disabled"`
-	Scope             string              `json:"scope,omitempty"`
-	Expires           string              `json:"expires"`
-	AuthorizedKeys    string              `json:"authorizedkeys"`
-	OtpSeed           string              `json:"otp_seed"`
-	Shell             api.SelectedMap     `json:"shell"`
-	Password          string              `json:"password"`
-	ScrambledPassword string              `json:"scrambled_password"`
-	PasswordChangedAt string              `json:"pwd_changed_at"`
-	LandingPage       string              `json:"landing_page"`
-	Comment           string              `json:"comment"`
-	Email             string              `json:"email"`
-	ApiKeys           string              `json:"apikeys"`
-	Privilege         api.SelectedMapList `json:"priv"`
-	Language          api.SelectedMap     `json:"language"`
-	GroupMemberships  api.SelectedMapList `json:"group_memberships"`
-	Fullname          string              `json:"descr"`
-	Dashboard         string              `json:"dashboard"`
+	Name             string               `json:"name"`
+	Disabled         string               `json:"disabled"`
+	Expires          string               `json:"expires"`
+	Comment          string               `json:"comment"`
+	Email            string               `json:"email"`
+	Fullname         string               `json:"descr"`
+	Password         string               `json:"password,omitempty"`
+	GroupMemberships *api.SelectedMapList `json:"group_memberships,omitempty"`
 }
 
 // CRUD operations

@@ -3,6 +3,16 @@ name: auth
 filename: auth
 reconfigureEndpoint: ""
 resources:
+  # Group and User post an allowlist of keys, checked against core stable/26.7
+  # (models/OPNsense/Auth/{Group,User}.xml, controllers/OPNsense/Auth/Api).
+  # setNodes() only touches posted keys, so every key left out here keeps its
+  # live value. Never add a key without proving what an empty post does:
+  # - group `member` is the whole uid list; posting it replaces every member.
+  #   Membership is managed from the user side (`group_memberships`).
+  # - user `otp_seed`, `authorizedkeys`, `priv`, `apikeys`, `shell`,
+  #   `landing_page`, `language`, `dashboard` and `pwd_changed_at` are cleared
+  #   or overwritten by an empty post; `scrambled_password=1` randomises the
+  #   password on every set; `uid`, `gid` and `scope` are server-owned.
   - name: Group
     filename: group
     monad: group
@@ -14,6 +24,29 @@ resources:
       delete: "/auth/group/del"
       reconfigure: "null"
     attrs:
+      # Posted on set as well: core runs `auth sync group` only when it is.
+      - name: Name
+        type: string
+        key: name
+      - name: Description
+        type: string
+        key: description
+      - name: Privilege
+        type: SelectedMapList
+        key: priv
+      # NetworkField with AsList: comma-separated on post, a selected map on get.
+      - name: SourceNetworks
+        type: SelectedMapList
+        key: source_networks
+
+  # Read-only view of a group's server-owned keys, for lockout guards. Never posted.
+  - name: GroupIdentity
+    filename: group_identity
+    monad: group
+    readOnly: true
+    endpoints:
+      get: "/auth/group/get"
+    attrs:
       - name: GroupId
         type: string
         key: gid
@@ -23,19 +56,10 @@ resources:
       - name: Scope
         type: string
         key: scope
-        omitEmpty: true
-      - name: Description
-        type: string
-        key: description
-      - name: Privilege
-        type: SelectedMapList
-        key: priv
+      # Selected keys are the members' uids.
       - name: Member
-        type: SelectedMap
+        type: SelectedMapList
         key: member
-      - name: SourceNetworks
-        type: SelectedMap
-        key: source_networks
 
   - name: User
     filename: user
@@ -48,68 +72,37 @@ resources:
       delete: "/auth/user/del"
       reconfigure: "null"
     attrs:
-      - name: UserId
-        type: string
-        key: uid
+      # Posted on set as well: core runs `auth sync user` only when it is.
       - name: Name
         type: string
         key: name
       - name: Disabled
         type: string
         key: disabled
-        # As of 25.7, should always be 'user'. If omitted, gets 'user' by default.
-      - name: Scope
-        type: string
-        key: scope
-        omitEmpty: true
+      # MM/DD/YYYY; core rewrites other DateTime formats to it.
       - name: Expires
         type: string
         key: expires
-      - name: AuthorizedKeys
-        type: string
-        key: authorizedkeys
-      - name: OtpSeed
-        type: string
-        key: otp_seed
-      - name: Shell
-        type: SelectedMap
-        key: shell
-      - name: Password
-        type: string
-        key: password
-      - name: ScrambledPassword
-        type: string
-        key: scrambled_password
-      - name: PasswordChangedAt
-        type: string
-        key: pwd_changed_at
-      - name: LandingPage
-        type: string
-        key: landing_page
       - name: Comment
         type: string
         key: comment
       - name: Email
         type: string
         key: email
-      - name: ApiKeys
-        type: string
-        key: apikeys
-      - name: Privilege
-        type: SelectedMapList
-        key: priv
-      - name: Language
-        type: SelectedMap
-        key: language
-      - name: GroupMemberships
-        type: SelectedMapList
-        key: group_memberships
       - name: Fullname
         type: string
         key: descr
-      - name: Dashboard
+      # UpdateOnlyTextField: an empty post keeps the password, get returns "".
+      - name: Password
         type: string
-        key: dashboard
+        key: password
+        omitEmpty: true
+      # nil is not posted and leaves every membership as it is. A non-nil
+      # empty list is posted as "" and removes the user from every group.
+      - name: GroupMemberships
+        type: "*api.SelectedMapList"
+        key: group_memberships
+        omitEmpty: true
 
 rpc:
   - name: User
@@ -171,6 +164,33 @@ rpc:
           key: current
         - name: Rows
           type: "[]ApiKeyResult"
+          key: rows
+
+  # Lists every user (rowCount defaults to -1); lockout guards resolve names and uids from it.
+  - name: User
+    filename: user_search
+    rpc_calls:
+      - name: Search
+        endpoint: /auth/user/search
+        method: GET
+        result_type: UserSearchResult
+    customTypes:
+      UserSearchRow:
+        - name: Id
+          type: string
+          key: uuid
+        - name: UserId
+          type: string
+          key: uid
+        - name: Name
+          type: string
+          key: name
+        - name: Scope
+          type: string
+          key: scope
+      UserSearchResult:
+        - name: Rows
+          type: "[]UserSearchRow"
           key: rows
 
   - name: User

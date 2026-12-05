@@ -20,14 +20,15 @@ var UserOpts = api.ReqOpts{
 // Data structs
 
 type User struct {
-	Name             string               `json:"name"`
-	Disabled         string               `json:"disabled"`
-	Expires          string               `json:"expires"`
-	Comment          string               `json:"comment"`
-	Email            string               `json:"email"`
-	Fullname         string               `json:"descr"`
-	Password         string               `json:"password,omitempty"`
-	GroupMemberships *api.SelectedMapList `json:"group_memberships,omitempty"`
+	Name              string               `json:"name"`
+	Disabled          string               `json:"disabled"`
+	Expires           string               `json:"expires"`
+	Comment           string               `json:"comment"`
+	Email             string               `json:"email"`
+	Fullname          string               `json:"descr"`
+	Password          string               `json:"password,omitempty"`
+	ScrambledPassword string               `json:"scrambled_password,omitempty"`
+	GroupMemberships  *api.SelectedMapList `json:"group_memberships,omitempty"`
 }
 
 // CRUD operations

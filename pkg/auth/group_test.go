@@ -54,7 +54,6 @@ func TestGroup(t *testing.T) {
 
 	group.Name = "test-group-updated"
 	group.Privilege = api.SelectedMapList([]string{"page-diagnostics-authentication"})
-	group.Member = api.SelectedMap("0")
 	err = controller.UpdateGroup(ctx, key, group)
 	if err != nil {
 		t.Fatalf("Failed to update group: %v", err)
@@ -70,6 +69,14 @@ func TestGroup(t *testing.T) {
 	}
 	if retrievedGroup.Privilege.String() != group.Privilege.String() {
 		t.Fatalf("Retrieved group privileges does not match updated privileges: got %s, want %s", retrievedGroup.Privilege.String(), group.Privilege.String())
+	}
+
+	identity, err := controller.GetGroupIdentity(ctx, key)
+	if err != nil {
+		t.Fatalf("Failed to get group identity: %v", err)
+	}
+	if identity.GroupId == "" || identity.Scope != "user" || len(identity.Member) != 0 {
+		t.Fatalf("unexpected group identity: %+v", identity)
 	}
 
 	err = controller.DeleteGroup(ctx, key)

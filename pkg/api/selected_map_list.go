@@ -3,6 +3,7 @@ package api
 import (
 	"encoding/json"
 	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -83,22 +84,34 @@ func (s *SelectedMapListNL) String() string {
 
 // Helpers
 
+type selectedOption struct {
+	Value    string `json:"value"`
+	Selected any    `json:"selected"`
+}
+
 func unmarshalJSON(data []byte) ([]string, error) {
-	var dataMap map[string]struct {
-		Value    string `json:"value"`
-		Selected any    `json:"selected"`
-	}
+	var dataMap map[string]selectedOption
 
 	err := json.Unmarshal(data, &dataMap)
 	if err != nil {
-		// If we fail, it's very likely data contains [], so try that
-		var emptyList []string
-		if listErr := json.Unmarshal(data, &emptyList); listErr == nil {
-			// If we parsed without error, then assume list is empty
+		// PHP encodes an option map whose keys are exactly 0..n-1 as a JSON
+		// list, and an empty one as []. The list index is the option key.
+		var list []selectedOption
+		if listErr := json.Unmarshal(data, &list); listErr != nil {
+			// Any other list is read as empty, as before.
+			var other []any
+			if json.Unmarshal(data, &other) == nil {
+				return []string{}, nil
+			}
+			return nil, err
+		}
+		if len(list) == 0 {
 			return []string{}, nil
 		}
-
-		return nil, err
+		dataMap = make(map[string]selectedOption, len(list))
+		for i, v := range list {
+			dataMap[strconv.Itoa(i)] = v
+		}
 	}
 
 	var s []string

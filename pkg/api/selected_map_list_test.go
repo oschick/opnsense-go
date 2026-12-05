@@ -36,6 +36,14 @@ func TestSelectedMapList_UnmarshalJSON(t *testing.T) {
 			wantErr:  false,
 		},
 		{
+			// PHP encodes an option map keyed 0..n-1 as a JSON list, e.g. the auth
+			// group member field when root (uid 0) is the only option.
+			name:     "list form keyed by index",
+			input:    `[{"value": "root", "selected": 0}, {"value": "x", "selected": 1}]`,
+			expected: SelectedMapList{"1"},
+			wantErr:  false,
+		},
+		{
 			name: "all selected false",
 			input: `{
 				"K1": {"selected": false, "value": "value1"},

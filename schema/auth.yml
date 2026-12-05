@@ -11,8 +11,8 @@ resources:
   #   Membership is managed from the user side (`group_memberships`).
   # - user `otp_seed`, `authorizedkeys`, `priv`, `apikeys`, `shell`,
   #   `landing_page`, `language`, `dashboard` and `pwd_changed_at` are cleared
-  #   or overwritten by an empty post; `scrambled_password=1` randomises the
-  #   password on every set; `uid`, `gid` and `scope` are server-owned.
+  #   or overwritten by an empty post; `uid`, `gid` and `scope` are
+  #   server-owned.
   - name: Group
     filename: group
     monad: group
@@ -96,6 +96,12 @@ resources:
       - name: Password
         type: string
         key: password
+        omitEmpty: true
+      # Post "1" only on add without a password: core requires a password or
+      # this flag on add, and on set it would randomise the password again.
+      - name: ScrambledPassword
+        type: string
+        key: scrambled_password
         omitEmpty: true
       # nil is not posted and leaves every membership as it is. A non-nil
       # empty list is posted as "" and removes the user from every group.

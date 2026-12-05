@@ -89,7 +89,73 @@ resources:
         type: string
         key: descr
 
+  - name: Assignment
+    filename: assignment
+    monad: interface
+    endpoints:
+      # The item ID is the interface key (wan, lan, optN), not a UUID; add returns the new key.
+      # A write is queued in a pending file; the reconfigure applies every pending change, resets
+      # and reconfigures only the queued interfaces, restarts the DHCP services and reloads the filter.
+      # A delete is refused while lock is set, and its reconfigure deletes the firewall and NAT rules
+      # that use the interface.
+      add: "/interfaces/assignment/addItem"
+      get: "/interfaces/assignment/getItem"
+      update: "/interfaces/assignment/setItem"
+      delete: "/interfaces/assignment/delItem"
+      reconfigure: "/interfaces/assignment/reconfigure"
+    attrs:
+      # Mapped subset of the NetworkInterface model; setItem leaves unposted fields unchanged.
+      - name: Description
+        type: string
+        key: descr
+      - name: Device
+        type: SelectedMap
+        key: if
+      - name: Enable
+        type: string
+        key: enable
+      - name: Lock
+        type: string
+        key: lock
+      - name: IPv4Type
+        type: SelectedMap
+        key: type4
+      - name: IPv4Address
+        type: string
+        key: ipaddr
+      - name: IPv4Gateway
+        type: SelectedMap
+        key: gateway
+      - name: IPv6Type
+        type: SelectedMap
+        key: type6
+      - name: IPv6Address
+        type: string
+        key: ipaddrv6
+      - name: IPv6Gateway
+        type: SelectedMap
+        key: gatewayv6
+      - name: TrackInterface
+        type: SelectedMap
+        key: track6-interface
+      - name: TrackPrefixID
+        type: string
+        key: track6-prefix-id
+
 rpc:
+  - name: "AssignmentPending"
+    filename: assignment_pending
+    customTypes:
+      AssignmentPendingResponse:
+        - name: Status
+          type: string
+          key: status
+    rpc_calls:
+      # "pending" while any assignment change waits for a reconfigure, "ok" otherwise.
+      - name: "Get"
+        method: "GET"
+        endpoint: "/interfaces/assignment/pending"
+        result_type: "AssignmentPendingResponse"
   - name: "Overview"
     filename: overview
     customTypes:

@@ -27,6 +27,35 @@ resources:
         type: string
         key: description
 
+  - name: IPsecKeyPair
+    filename: ipsec_key_pair
+    monad: keyPair
+    endpoints:
+      add: "/ipsec/key_pairs/add_item"
+      get: "/ipsec/key_pairs/get_item"
+      update: "/ipsec/key_pairs/set_item"
+      delete: "/ipsec/key_pairs/del_item"
+    attrs:
+      - name: Name
+        type: string
+        key: name
+      - name: Type
+        type: SelectedMap
+        key: keyType
+      - name: PublicKey
+        type: string
+        key: publicKey
+      - name: PrivateKey
+        type: string
+        key: privateKey
+      # Computed by core when the keys are saved; sent back unchanged on a write.
+      - name: KeySize
+        type: string
+        key: keySize
+      - name: KeyFingerprint
+        type: string
+        key: keyFingerprint
+
   - name: IPsecConnection
     filename: ipsec_connection
     monad: connection

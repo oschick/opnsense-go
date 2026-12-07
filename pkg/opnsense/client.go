@@ -9,6 +9,7 @@ import (
 	"github.com/browningluke/opnsense-go/pkg/bind"
 	"github.com/browningluke/opnsense-go/pkg/core"
 	"github.com/browningluke/opnsense-go/pkg/cron"
+	"github.com/browningluke/opnsense-go/pkg/dhcrelay"
 	"github.com/browningluke/opnsense-go/pkg/diagnostics"
 	"github.com/browningluke/opnsense-go/pkg/dnsmasq"
 	"github.com/browningluke/opnsense-go/pkg/dyndns"
@@ -26,6 +27,7 @@ import (
 	"github.com/browningluke/opnsense-go/pkg/trafficshaper"
 	"github.com/browningluke/opnsense-go/pkg/trust"
 	"github.com/browningluke/opnsense-go/pkg/tunables"
+	"github.com/browningluke/opnsense-go/pkg/udpbroadcastrelay"
 	"github.com/browningluke/opnsense-go/pkg/unbound"
 	"github.com/browningluke/opnsense-go/pkg/wireguard"
 )
@@ -37,6 +39,7 @@ type Client interface {
 	Bind() *bind.Controller
 	Core() *core.Controller
 	Cron() *cron.Controller
+	Dhcrelay() *dhcrelay.Controller
 	Diagnostics() *diagnostics.Controller
 	Dnsmasq() *dnsmasq.Controller
 	Dyndns() *dyndns.Controller
@@ -54,6 +57,7 @@ type Client interface {
 	Trafficshaper() *trafficshaper.Controller
 	Trust() *trust.Controller
 	Tunables() *tunables.Controller
+	Udpbroadcastrelay() *udpbroadcastrelay.Controller
 	Unbound() *unbound.Controller
 	Wireguard() *wireguard.Controller
 }
@@ -85,6 +89,10 @@ func (c *client) Core() *core.Controller {
 
 func (c *client) Cron() *cron.Controller {
 	return &cron.Controller{Api: c.a}
+}
+
+func (c *client) Dhcrelay() *dhcrelay.Controller {
+	return &dhcrelay.Controller{Api: c.a}
 }
 
 func (c *client) Diagnostics() *diagnostics.Controller {
@@ -153,6 +161,10 @@ func (c *client) Trust() *trust.Controller {
 
 func (c *client) Tunables() *tunables.Controller {
 	return &tunables.Controller{Api: c.a}
+}
+
+func (c *client) Udpbroadcastrelay() *udpbroadcastrelay.Controller {
+	return &udpbroadcastrelay.Controller{Api: c.a}
 }
 
 func (c *client) Unbound() *unbound.Controller {

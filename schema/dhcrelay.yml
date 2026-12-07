@@ -1,0 +1,54 @@
+name: dhcrelay
+reconfigureEndpoint: "/dhcrelay/service/reconfigure" # Controller-wide reconfigure endpoint (can be overwritten)
+# Maps OPNsense\DHCRelay (core, stable/26.7): relays reference one destination (ModelRelationField, the UUID is the key)
+# and one interface. A destination holds a list of server addresses (NetworkField AsList, one address family only).
+resources:
+  - name: Destination
+    filename: destination
+    monad: destination
+    endpoints:
+      add: "/dhcrelay/settings/addDest"
+      get: "/dhcrelay/settings/getDest"
+      update: "/dhcrelay/settings/setDest"
+      delete: "/dhcrelay/settings/delDest"
+    attrs:
+      - name: Name
+        type: string
+        key: name
+      # Server addresses; the get endpoint returns an option map, an empty list as a single empty key.
+      - name: Servers
+        type: SelectedMapList
+        key: server
+  - name: Relay
+    filename: relay
+    monad: relay
+    endpoints:
+      add: "/dhcrelay/settings/addRelay"
+      get: "/dhcrelay/settings/getRelay"
+      update: "/dhcrelay/settings/setRelay"
+      delete: "/dhcrelay/settings/delRelay"
+    attrs:
+      - name: Enabled
+        type: string
+        key: enabled
+      # Interface identifier (lan, opt1, ...). The option list holds every assigned interface.
+      - name: Interface
+        type: SelectedMap
+        key: interface
+      # UUID of a destination.
+      - name: Destination
+        type: SelectedMap
+        key: destination
+      - name: AgentInfo
+        type: string
+        key: agent_info
+      - name: CircuitID
+        type: string
+        key: circuit_id
+      - name: RemoteID
+        type: string
+        key: remote_id
+      # UUID of a CARP virtual IP, or empty.
+      - name: CarpDependOn
+        type: SelectedMap
+        key: carp_depend_on

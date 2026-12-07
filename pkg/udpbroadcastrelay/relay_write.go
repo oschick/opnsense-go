@@ -2,6 +2,7 @@ package udpbroadcastrelay
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/browningluke/opnsense-go/pkg/api"
@@ -47,21 +48,35 @@ func checkWrite(res *writeResult, err error) error {
 }
 
 // AddRelay creates a relay and returns its UUID. The add action does not return one, so the relay is looked up by
-// its InstanceID, which the plugin keeps unique.
+// its InstanceID, which the plugin keeps unique. The plugin saves the config before it reloads the service, so a
+// reload that fails without validation errors leaves a stored relay: its UUID is returned together with the error.
 func (c *Controller) AddRelay(ctx context.Context, resource *Relay) (string, error) {
-	if err := checkWrite(c.write(ctx, RelayOpts.AddEndpoint, resource, "")); err != nil {
-		return "", err
-	}
-	rows, err := c.RelaySearch(ctx)
+	res, err := c.write(ctx, RelayOpts.AddEndpoint, resource, "")
 	if err != nil {
 		return "", err
 	}
+	writeErr := checkWrite(res, nil)
+	if writeErr != nil && len(res.Validations) > 0 {
+		return "", writeErr
+	}
+	rows, err := c.RelaySearch(ctx)
+	if err != nil {
+		return "", errors.Join(writeErr, err)
+	}
+	var found []string
 	for _, row := range rows.Rows {
 		if row.InstanceID == resource.InstanceID {
-			return row.Id, nil
+			found = append(found, row.Id)
 		}
 	}
-	return "", fmt.Errorf("relay with instance id %s not found after add", resource.InstanceID)
+	switch len(found) {
+	case 1:
+		return found[0], writeErr
+	case 0:
+		return "", errors.Join(writeErr, fmt.Errorf("relay with instance id %s not found after add", resource.InstanceID))
+	default:
+		return "", errors.Join(writeErr, fmt.Errorf("%d relays with instance id %s found after add", len(found), resource.InstanceID))
+	}
 }
 
 func (c *Controller) UpdateRelay(ctx context.Context, id string, resource *Relay) error {

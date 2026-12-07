@@ -126,6 +126,26 @@ func TestGetRelayDecodesOptionMaps(t *testing.T) {
 	}
 }
 
+func TestAddRelayAfterFailedReloadReturnsUUIDAndError(t *testing.T) {
+	rows := `{"rows":[{"uuid":"abc","InstanceID":"1"}]}`
+	c := newTestController(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/udpbroadcastrelay/settings/searchRelay" {
+			_, _ = io.WriteString(w, rows)
+			return
+		}
+		_, _ = io.WriteString(w, `{"result":"failed","function":"reload"}`)
+	})
+	id, err := c.AddRelay(context.Background(), &Relay{InstanceID: "1"})
+	if id != "abc" || err == nil {
+		t.Fatalf("want the stored UUID with an error, got %q, %v", id, err)
+	}
+
+	rows = `{"rows":[{"uuid":"abc","InstanceID":"1"},{"uuid":"def","InstanceID":"1"}]}`
+	if id, err := c.AddRelay(context.Background(), &Relay{InstanceID: "1"}); id != "" || err == nil {
+		t.Fatalf("ambiguous match must be an error without a UUID, got %q, %v", id, err)
+	}
+}
+
 // Acceptance test against a live firewall with os-udpbroadcastrelay installed; the relay stays disabled.
 func TestRelayAcceptance(t *testing.T) {
 	if os.Getenv("OPNSENSE_URI") == "" {

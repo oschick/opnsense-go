@@ -1,0 +1,64 @@
+name: udpbroadcastrelay
+# Maps os-udpbroadcastrelay (net/udpbroadcastrelay, stable/26.7). The settings controller is hand-written and not
+# based on addBase/setBase/delBase: add and set answer with the result of service/reload ({"result":"OK"}) instead of
+# {"result":"saved","uuid":...}, and delete answers "OK" instead of "deleted". The add and set actions reload the
+# service themselves and the service controller has no reconfigure action. The resource is therefore read-only here;
+# pkg/udpbroadcastrelay/relay_write.go implements Add, Update and Delete.
+resources:
+  - name: Relay
+    filename: relay
+    monad: udpbroadcastrelay
+    readOnly: true
+    endpoints:
+      add: "/udpbroadcastrelay/settings/addRelay"
+      get: "/udpbroadcastrelay/settings/getRelay"
+      update: "/udpbroadcastrelay/settings/setRelay"
+      delete: "/udpbroadcastrelay/settings/delRelay"
+    attrs:
+      - name: Enabled
+        type: string
+        key: enabled
+      # Interface identifiers (lan, opt1, ...); the validation wants at least two.
+      - name: Interfaces
+        type: SelectedMapList
+        key: interfaces
+      # Multicast addresses; the get endpoint returns an option map, an empty list as a single empty key.
+      - name: MulticastAddress
+        type: SelectedMapList
+        key: multicastaddress
+      - name: SourceAddress
+        type: string
+        key: sourceaddress
+      - name: ListenPort
+        type: string
+        key: listenport
+      - name: InstanceID
+        type: string
+        key: InstanceID
+      - name: RevertTTL
+        type: string
+        key: RevertTTL
+      - name: Description
+        type: string
+        key: description
+rpc:
+  # The service controller has no reconfigure action; search is the only way to learn the UUID of a new relay.
+  - name: Relay
+    filename: relay_search
+    rpc_calls:
+      - name: Search
+        endpoint: /udpbroadcastrelay/settings/searchRelay
+        method: GET
+        result_type: RelaySearchResult
+    customTypes:
+      RelaySearchRow:
+        - name: Id
+          type: string
+          key: uuid
+        - name: InstanceID
+          type: string
+          key: InstanceID
+      RelaySearchResult:
+        - name: Rows
+          type: "[]RelaySearchRow"
+          key: rows

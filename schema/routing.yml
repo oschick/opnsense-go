@@ -89,3 +89,41 @@ resources:
       - name: DataLength
         type: string
         key: data_length
+  - name: GatewayGroup
+    filename: gateway_group
+    monad: gateway_group
+    endpoints:
+      add: "/routing/group_settings/add"
+      get: "/routing/group_settings/get"
+      update: "/routing/group_settings/set"
+      delete: "/routing/group_settings/del"
+      reconfigure: "/routing/group_settings/reconfigure"
+    attrs:
+      - name: Name
+        type: string
+        key: name
+      # Tier 1 to 5 members: gateway names, comma-separated. The model keeps them in item, item2, ..., item5.
+      - name: Tier1
+        type: SelectedMapList
+        key: item
+      - name: Tier2
+        type: SelectedMapList
+        key: item2
+      - name: Tier3
+        type: SelectedMapList
+        key: item3
+      - name: Tier4
+        type: SelectedMapList
+        key: item4
+      - name: Tier5
+        type: SelectedMapList
+        key: item5
+      - name: Trigger
+        type: SelectedMap
+        key: trigger
+      - name: PoolOptions
+        type: SelectedMap
+        key: poolopts
+      - name: Description
+        type: string
+        key: descr

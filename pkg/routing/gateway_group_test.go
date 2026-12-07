@@ -83,4 +83,27 @@ func TestGatewayGroup(t *testing.T) {
 	if err := controller.UpdateGatewayGroup(ctx, id, grp); err != nil {
 		t.Fatalf("UpdateGatewayGroup failed: %v", err)
 	}
+
+	got, err = controller.GetGatewayGroup(ctx, id)
+	if err != nil {
+		t.Fatalf("GetGatewayGroup after update failed: %v", err)
+	}
+	if got.Trigger.String() != "downloss" || len(got.Tier1) != 2 || len(got.Tier2) != 0 {
+		t.Fatalf("update read-back mismatch: %+v", got)
+	}
+
+	// The search rows carry the stored tier values.
+	res, err := controller.GatewayGroupSearch(ctx)
+	if err != nil {
+		t.Fatalf("GatewayGroupSearch failed: %v", err)
+	}
+	for _, row := range res.Rows {
+		if row.Id == id {
+			if row.Tier1 != "opnsense_go_grp_a,opnsense_go_grp_b" || row.Tier2 != "" {
+				t.Fatalf("search row mismatch: %+v", row)
+			}
+			return
+		}
+	}
+	t.Fatalf("group %s not in search rows", id)
 }

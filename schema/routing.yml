@@ -127,3 +127,40 @@ resources:
       - name: Description
         type: string
         key: descr
+rpc:
+  # The get endpoint builds each tier's options from the active gateways only, so a disabled
+  # member reads as absent there. The search rows carry the stored tier values.
+  - name: GatewayGroup
+    filename: gateway_group_search
+    rpc_calls:
+      - name: Search
+        endpoint: /routing/group_settings/search
+        method: GET
+        result_type: GatewayGroupSearchResult
+    customTypes:
+      GatewayGroupSearchRow:
+        - name: Id
+          type: string
+          key: uuid
+        - name: Name
+          type: string
+          key: name
+        - name: Tier1
+          type: string
+          key: item
+        - name: Tier2
+          type: string
+          key: item2
+        - name: Tier3
+          type: string
+          key: item3
+        - name: Tier4
+          type: string
+          key: item4
+        - name: Tier5
+          type: string
+          key: item5
+      GatewayGroupSearchResult:
+        - name: Rows
+          type: "[]GatewayGroupSearchRow"
+          key: rows

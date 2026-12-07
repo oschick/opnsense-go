@@ -164,7 +164,8 @@ rpc:
         - name: Rows
           type: "[]GatewayGroupSearchRow"
           key: rows
-  # The search lists stored gateways and the dynamic ones core derives (Null4, WAN_DHCP, WAN_SLAAC, ...).
+  # The search lists stored gateways and the dynamic ones core derives (WAN_DHCP, WAN_SLAAC, ...).
+  # The loopback gateways Null4 and Null6 are not listed.
   # A dynamic entry has no UUID; core fills uuid with the gateway name. Without rowCount core returns all rows.
   - name: Gateway
     filename: gateway_search

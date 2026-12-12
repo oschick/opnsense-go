@@ -2,7 +2,7 @@ name: trafficshaper
 reconfigureEndpoint: "/trafficshaper/service/reconfigure" # Reloads dnctl and ipfw; with only disabled objects it is a no-op for live traffic
 # Maps the pipe and queue items of core's traffic shaper (TrafficShaper.xml, SettingsController.php, stable/26.7).
 # number is assigned by the server on add (newPipeNumber); origin is set to TrafficShaper by the server and stays unmapped.
-# Shaper rules are not mapped.
+# Rules map core's rules.rule items; interface2, iplen and dscp are unmapped by decision, and origin stays unmapped like the pipe's.
 resources:
   - name: Pipe
     filename: pipe
@@ -110,6 +110,55 @@ resources:
       - name: PieEnable
         type: string
         key: pie_enable
+      - name: Description
+        type: string
+        key: description
+
+  - name: Rule
+    filename: rule
+    monad: rule
+    endpoints:
+      add: "/trafficshaper/settings/addRule"
+      get: "/trafficshaper/settings/getRule"
+      update: "/trafficshaper/settings/setRule"
+      delete: "/trafficshaper/settings/delRule"
+    attrs:
+      - name: Enabled
+        type: string
+        key: enabled
+      - name: Sequence
+        type: string
+        key: sequence
+      - name: Interface
+        type: SelectedMap
+        key: interface
+      - name: Proto
+        type: SelectedMap
+        key: proto
+      - name: Source
+        type: SelectedMapList
+        key: source
+      - name: SourceNot
+        type: string
+        key: source_not
+      - name: SrcPort
+        type: string
+        key: src_port
+      - name: Destination
+        type: SelectedMapList
+        key: destination
+      - name: DestinationNot
+        type: string
+        key: destination_not
+      - name: DstPort
+        type: string
+        key: dst_port
+      - name: Direction
+        type: SelectedMap
+        key: direction
+      - name: Target
+        type: SelectedMap
+        key: target
       - name: Description
         type: string
         key: description

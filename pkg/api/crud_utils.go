@@ -4,8 +4,68 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"regexp"
+	"time"
+
 	"github.com/browningluke/opnsense-go/pkg/errs"
 )
+
+// invalidGatewayMsg is the validation OPNsense returns when a gateway or
+// gateway group reference is not (yet) in the list of valid gateways.
+const invalidGatewayMsg = "Specify a valid gateway from the list matching the networks ip protocol."
+
+// configd caches the output of `interface gateways list` for 20 seconds, so a
+// just-created gateway or gateway group can be rejected as a reference for up
+// to that long. set() retries that rejection gatewayRetries times, gatewayRetryWait
+// apart. The last retry starts at least 25 s after the first attempt; a cache
+// entry that was stale at the first attempt was filled before it and has
+// expired within 20 s, and the margin covers slow requests. A real protocol
+// mismatch yields the same message and so fails after the last retry.
+// They are variables so tests can shrink them.
+var (
+	gatewayRetries   = 5
+	gatewayRetryWait = 5 * time.Second
+)
+
+// Gateway-group member fields set no validation message, so a missing member
+// gateway yields the generic list-field message. It is retryable only on these keys.
+var (
+	groupMemberKey    = regexp.MustCompile(`^gateway_group\.item[2-5]?$`)
+	optionNotInListRe = regexp.MustCompile(`^Option \[.*\] not in list\.$`)
+)
+
+// retryableGatewayMsg reports whether msg, reported for field key, is the
+// stale gateway-list rejection.
+func retryableGatewayMsg(key, msg string) bool {
+	return msg == invalidGatewayMsg || (groupMemberKey.MatchString(key) && optionNotInListRe.MatchString(msg))
+}
+
+// onlyInvalidGateway reports whether every validation message is a stale gateway-list rejection.
+func onlyInvalidGateway(validations map[string]interface{}) bool {
+	if len(validations) == 0 {
+		return false
+	}
+	for k, v := range validations {
+		switch m := v.(type) {
+		case string:
+			if !retryableGatewayMsg(k, m) {
+				return false
+			}
+		case []interface{}:
+			if len(m) == 0 {
+				return false
+			}
+			for _, e := range m {
+				if s, ok := e.(string); !ok || !retryableGatewayMsg(k, s) {
+					return false
+				}
+			}
+		default:
+			return false
+		}
+	}
+	return true
+}
 
 func resourceWrap[K any](monad string, resource K) map[string]K {
 	return map[string]K{
@@ -39,20 +99,30 @@ func set[K any](c *Client, ctx context.Context, opts ReqOpts, resource *K, endpo
 	// Wrap resource
 	wrapped := resourceWrap(opts.Monad, resource)
 
-	// Make request to OPNsense
-	respJson := &addResp{}
-	err := c.doRequest(ctx, "POST", endpoint, wrapped, respJson)
-	if err != nil {
-		return "", err
-	}
+	// Make request to OPNsense, retrying while only the gateway-list race is reported
+	var respJson *addResp
+	for attempt := 0; ; attempt++ {
+		respJson = &addResp{}
+		err := c.doRequest(ctx, "POST", endpoint, wrapped, respJson)
+		if err != nil {
+			return "", err
+		}
+		if respJson.Result == "saved" {
+			break
+		}
 
-	// Validate result
-	if respJson.Result != "saved" {
-		return "", fmt.Errorf("resource not changed. result: %s. errors: %s", respJson.Result, respJson.Validations)
+		if attempt >= gatewayRetries || !onlyInvalidGateway(respJson.Validations) {
+			return "", fmt.Errorf("resource not changed. result: %s. errors: %s", respJson.Result, respJson.Validations)
+		}
+		select {
+		case <-ctx.Done():
+			return "", fmt.Errorf("waiting to retry a stale gateway reference: %w", ctx.Err())
+		case <-time.After(gatewayRetryWait):
+		}
 	}
 
 	// Reconfigure (i.e. restart) the OPNsense service
-	err = c.ReconfigureService(ctx, opts.ReconfigureEndpoint)
+	err := c.ReconfigureService(ctx, opts.ReconfigureEndpoint)
 	if err != nil {
 		return respJson.UUID, err
 	}

@@ -54,6 +54,8 @@ The CI `make-generate-check` workflow fails PRs if committed generated files are
 
 All mutating operations (Add, Update, Delete) acquire a global mutex (`GlobalMutexKV` with key `"OPNSENSE"`) before writing. This prevents concurrent writes from interleaving with the mandatory service reconfigure that follows every mutation.
 
+The gateway-reference retry in `set()` holds this lock while it waits, for up to about 25 s.
+
 ## Key Conventions
 
 ### Never edit generated files

@@ -4,8 +4,51 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"time"
+
 	"github.com/browningluke/opnsense-go/pkg/errs"
 )
+
+// invalidGatewayMsg is the validation OPNsense returns when a gateway or
+// gateway group reference is not (yet) in the list of valid gateways.
+const invalidGatewayMsg = "Specify a valid gateway from the list matching the networks ip protocol."
+
+// configd caches the output of `interface gateways list` for 20 seconds, so a
+// just-created gateway or gateway group can be rejected as a reference for up
+// to that long. set() retries that one validation until the deadline has
+// passed. A real protocol mismatch yields the same message and so fails after
+// the deadline. They are variables so tests can shrink them.
+var (
+	gatewayRetryWait     = 5 * time.Second
+	gatewayRetryDeadline = 25 * time.Second
+)
+
+// onlyInvalidGateway reports whether every validation message is invalidGatewayMsg.
+func onlyInvalidGateway(validations map[string]interface{}) bool {
+	if len(validations) == 0 {
+		return false
+	}
+	for _, v := range validations {
+		switch m := v.(type) {
+		case string:
+			if m != invalidGatewayMsg {
+				return false
+			}
+		case []interface{}:
+			if len(m) == 0 {
+				return false
+			}
+			for _, e := range m {
+				if s, ok := e.(string); !ok || s != invalidGatewayMsg {
+					return false
+				}
+			}
+		default:
+			return false
+		}
+	}
+	return true
+}
 
 func resourceWrap[K any](monad string, resource K) map[string]K {
 	return map[string]K{
@@ -39,20 +82,32 @@ func set[K any](c *Client, ctx context.Context, opts ReqOpts, resource *K, endpo
 	// Wrap resource
 	wrapped := resourceWrap(opts.Monad, resource)
 
-	// Make request to OPNsense
-	respJson := &addResp{}
-	err := c.doRequest(ctx, "POST", endpoint, wrapped, respJson)
-	if err != nil {
-		return "", err
-	}
+	// Make request to OPNsense, retrying while only the gateway-list race is reported
+	start := time.Now()
+	var respJson *addResp
+	for {
+		respJson = &addResp{}
+		err := c.doRequest(ctx, "POST", endpoint, wrapped, respJson)
+		if err != nil {
+			return "", err
+		}
+		if respJson.Result == "saved" {
+			break
+		}
 
-	// Validate result
-	if respJson.Result != "saved" {
-		return "", fmt.Errorf("resource not changed. result: %s. errors: %s", respJson.Result, respJson.Validations)
+		// Validate result
+		if !onlyInvalidGateway(respJson.Validations) || time.Since(start)+gatewayRetryWait > gatewayRetryDeadline {
+			return "", fmt.Errorf("resource not changed. result: %s. errors: %s", respJson.Result, respJson.Validations)
+		}
+		select {
+		case <-ctx.Done():
+			return "", ctx.Err()
+		case <-time.After(gatewayRetryWait):
+		}
 	}
 
 	// Reconfigure (i.e. restart) the OPNsense service
-	err = c.ReconfigureService(ctx, opts.ReconfigureEndpoint)
+	err := c.ReconfigureService(ctx, opts.ReconfigureEndpoint)
 	if err != nil {
 		return respJson.UUID, err
 	}

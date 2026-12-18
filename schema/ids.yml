@@ -5,7 +5,7 @@ reconfigureEndpoint: "/ids/service/reconfigure" # Template reload, rule install 
 # content is core's PolicyContentField: comma-separated "<property>.<value>" keys (e.g. "classtype.trojan-activity")
 # whose options come from the metadata of the downloaded rules, so a value no downloaded rule carries fails validation.
 # action filters on a rule's current action; new_action is the target action.
-# The rulesets (files.file) are not ArrayField items with UUIDs but filename toggles: pkg/ids/ruleset.go implements
+# The rulesets (files.file) have UUIDs only for that relation; the API addresses them by filename: pkg/ids/ruleset.go implements
 # listRulesets, toggleRuleset and the rule download (service/updateRules) by hand.
 resources:
   - name: Policy

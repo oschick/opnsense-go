@@ -4,14 +4,13 @@ import (
 	"context"
 	"fmt"
 	"net/url"
-	"sort"
 	"strings"
 
 	"github.com/browningluke/opnsense-go/pkg/api"
 )
 
-// Rulesets are not ArrayField items with UUIDs: core keeps files.file entries keyed by filename and lists the
-// installable ones from the rule metadata (scripts/suricata/metadata/rules/*.xml). SettingsController.php and
+// Rulesets are files.file items; their UUIDs only serve the policies' rulesets relation, the API addresses them by
+// filename and lists the installable ones from the rule metadata (scripts/suricata/metadata/rules/*.xml). SettingsController.php and
 // ServiceController.php, stable/26.7; identical on master (the 27.1 line). See schema/ids.yml.
 
 const (
@@ -55,7 +54,7 @@ func (c *Controller) ListRulesets(ctx context.Context) (map[string]Ruleset, erro
 
 // ToggleRulesets sets enabled on the named rulesets in one toggleRuleset call; it saves the configuration and
 // downloads nothing (see UpdateRules). Core answers a single status: the new state, or "error" when any name is not
-// an installable ruleset. Core still saves the names it knows in that case, so the error lists the unknown names.
+// an installable ruleset; core still saves the names it knows in that case.
 func (c *Controller) ToggleRulesets(ctx context.Context, filenames []string, enabled bool) error {
 	if len(filenames) == 0 {
 		return nil
@@ -83,33 +82,25 @@ func (c *Controller) ToggleRulesets(ctx context.Context, filenames []string, ena
 	if res.Status == want {
 		return nil
 	}
-	if res.Status == "error" {
-		if known, listErr := c.ListRulesets(ctx); listErr == nil {
-			var unknown []string
-			for _, f := range filenames {
-				if _, ok := known[f]; !ok {
-					unknown = append(unknown, f)
-				}
-			}
-			if len(unknown) > 0 {
-				sort.Strings(unknown)
-				return fmt.Errorf("toggleRuleset: not installable rulesets: %s", strings.Join(unknown, ", "))
-			}
-		}
-	}
 	return fmt.Errorf("toggleRuleset returned status %q, want %q", res.Status, want)
 }
 
 // UpdateRules runs core's rule download (configd "ids update": download, install, Suricata reload) and waits for it.
-// Core answers the configd output, "OK" once the script chain exits 0. A failed download of a single file does not
+// Core answers the configd output: "OK" once the script chain exits 0, and "" when it fails, runs into configd's
+// 120 s timeout or finds another update holding the lock (rule-updater exit 99). A failed download of a single file does not
 // fail the script (the downloader only logs it); compare ListRulesets' ModifiedLocal to find files that are missing.
 func (c *Controller) UpdateRules(ctx context.Context) error {
 	res, err := api.Call(c.Client(), ctx, api.RPCOpts{BaseEndpoint: updateRulesEndpoint, Method: "POST"}, &statusResult{})
 	if err != nil {
 		return fmt.Errorf("updateRules call failed: %w", err)
 	}
-	if status := strings.TrimSpace(res.Status); status != "OK" {
+	switch status := strings.TrimSpace(res.Status); status {
+	case "OK":
+		return nil
+	case "":
+		return fmt.Errorf("updateRules returned no status: the update failed, ran past configd's 120 s timeout or " +
+			"another update holds the lock; it may still finish, see the system log")
+	default:
 		return fmt.Errorf("updateRules failed. status: %s", status)
 	}
-	return nil
 }

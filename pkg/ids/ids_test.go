@@ -129,19 +129,6 @@ func TestToggleRulesetsJoinsNamesWithLiteralCommas(t *testing.T) {
 	}
 }
 
-func TestToggleRulesetsErrorNamesTheUnknownFiles(t *testing.T) {
-	var calls []call
-	c := newFake(t, map[string]string{
-		"/api/ids/settings/toggleRuleset/botcc.rules,nope.rules/0": `{"status":"error"}`,
-		"/api/ids/settings/listRulesets":                           `{"total":1,"rows":[{"filename":"botcc.rules","enabled":"0"}]}`,
-	}, &calls)
-
-	err := c.ToggleRulesets(context.Background(), []string{"botcc.rules", "nope.rules"}, false)
-	if err == nil || !strings.Contains(err.Error(), "nope.rules") || strings.Contains(err.Error(), "botcc") {
-		t.Fatalf("want an error naming nope.rules only, got %v", err)
-	}
-}
-
 func TestToggleRulesetsFailsOnAnUnexpectedStatus(t *testing.T) {
 	var calls []call
 	c := newFake(t, map[string]string{"/api/ids/settings/toggleRuleset/botcc.rules/1": `{"status":"none"}`}, &calls)
@@ -165,7 +152,7 @@ func TestToggleRulesetsInput(t *testing.T) {
 func TestUpdateRules(t *testing.T) {
 	for reply, ok := range map[string]bool{
 		`{"status":"OK\n\n"}`:         true,
-		`{"status":"Execute error"}`:  false,
+		`{"status":""}`:               false,
 		`{"status":"template error"}`: false,
 		`{"status":"failed"}`:         false,
 	} {
@@ -237,8 +224,16 @@ func TestIDSAcceptance(t *testing.T) {
 	if err != nil || after[file].Enabled != "1" {
 		t.Fatalf("%s not enabled: %+v, %v", file, after[file], err)
 	}
-	if err := c.ToggleRulesets(ctx, []string{file, "opnsense-go-no-such.rules"}, true); err == nil ||
-		!strings.Contains(err.Error(), "opnsense-go-no-such.rules") {
-		t.Fatalf("want an error naming the unknown ruleset, got %v", err)
+	if err := c.ToggleRulesets(ctx, []string{file, "opnsense-go-no-such.rules"}, true); err == nil {
+		t.Fatal("want an error for an unknown ruleset")
+	}
+}
+
+func TestUpdateRulesEmptyStatusNamesTheCauses(t *testing.T) {
+	var calls []call
+	c := newFake(t, map[string]string{"/api/ids/service/updateRules": `{"status":""}`}, &calls)
+	err := c.UpdateRules(context.Background())
+	if err == nil || !strings.Contains(err.Error(), "timeout") || !strings.Contains(err.Error(), "lock") {
+		t.Fatalf("want the causes named, got %v", err)
 	}
 }
